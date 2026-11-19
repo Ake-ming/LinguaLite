@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>false</UseWindowsForms>
+
+    <AssemblyName>LinguaLite</AssemblyName>
+    <RootNamespace>LinguaLite</RootNamespace>
+    <Product>LinguaLite 轻量翻译</Product>
+    <Version>1.0.0</Version>
+
+    <!-- 应用图标（exe / 任务栏 / 快捷方式都取它）；窗口图标由 MainWindow 通过 pack URI 读取 -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!-- 体积/内存优化：不打包卫星资源，不在应用内内嵌 ICU 全球化数据 -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- 默认可移植（绿色版）：框架依赖，产物只有几百 KB，运行时用系统已装的 .NET Desktop 运行时 -->
+    <SelfContained>false</SelfContained>
+    <!-- 机器上只装了更高版本的 .NET Desktop 运行时时，也能直接往上匹配运行 -->
+    <RollForward>LatestMajor</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <!-- 图标资源：只把 256px 的 png 打进 dll（窗口图标），app.ico 由 ApplicationIcon 打进 exe，不重复占体积 -->
+  <ItemGroup>
+    <Resource Include="Assets\app.png" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,1162 @@
+{
+  "logical_cpus": 16,
+  "interval_s": 1.0,
+  "samples": 388,
+  "scenarios": {
+    "01-idle-main": {
+      "31544": {
+        "samples": 71,
+        "private_ws_mb": {
+          "min": 27.57,
+          "mean": 30.35,
+          "max": 31.27,
+          "p95": 31.21
+        },
+        "ws_mb": {
+          "min": 113.88,
+          "mean": 118.66,
+          "max": 119.91,
+          "p95": 119.85
+        },
+        "commit_mb": {
+          "min": 92.31,
+          "mean": 94.96,
+          "max": 95.87,
+          "p95": 95.77
+        },
+        "peak_ws_mb": {
+          "min": 113.88,
+          "mean": 118.73,
+          "max": 119.91,
+          "p95": 119.91
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.03,
+          "max": 0.93,
+          "p95": 0.18
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.15,
+          "p95": 0.03
+        },
+        "threads": {
+          "min": 16,
+          "mean": 18.11,
+          "max": 22,
+          "p95": 21
+        },
+        "handles": {
+          "min": 686,
+          "mean": 704.14,
+          "max": 713,
+          "p95": 712
+        },
+        "first_private_ws_mb": 27.57,
+        "last_private_ws_mb": 31.14
+      }
+    },
+    "02-settings-open": {
+      "31544": {
+        "samples": 40,
+        "private_ws_mb": {
+          "min": 31.14,
+          "mean": 40.8,
+          "max": 42.54,
+          "p95": 42.54
+        },
+        "ws_mb": {
+          "min": 119.81,
+          "mean": 136.46,
+          "max": 139.22,
+          "p95": 139.22
+        },
+        "commit_mb": {
+          "min": 95.68,
+          "mean": 132.61,
+          "max": 137.82,
+          "p95": 137.82
+        },
+        "peak_ws_mb": {
+          "min": 119.91,
+          "mean": 136.54,
+          "max": 139.27,
+          "p95": 139.27
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.24,
+          "max": 5.01,
+          "p95": 1.3
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.04,
+          "max": 0.8,
+          "p95": 0.21
+        },
+        "threads": {
+          "min": 16,
+          "mean": 16.98,
+          "max": 18,
+          "p95": 18
+        },
+        "handles": {
+          "min": 702,
+          "mean": 710.75,
+          "max": 715,
+          "p95": 714
+        },
+        "first_private_ws_mb": 31.14,
+        "last_private_ws_mb": 42.47
+      }
+    },
+    "03-after-settings-closed": {
+      "31544": {
+        "samples": 28,
+        "private_ws_mb": {
+          "min": 42.46,
+          "mean": 42.48,
+          "max": 42.52,
+          "p95": 42.52
+        },
+        "ws_mb": {
+          "min": 139.15,
+          "mean": 139.51,
+          "max": 139.62,
+          "p95": 139.62
+        },
+        "commit_mb": {
+          "min": 137.66,
+          "mean": 137.69,
+          "max": 137.74,
+          "p95": 137.74
+        },
+        "peak_ws_mb": {
+          "min": 139.27,
+          "mean": 139.56,
+          "max": 139.62,
+          "p95": 139.62
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.05,
+          "max": 0.84,
+          "p95": 0.65
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.13,
+          "p95": 0.1
+        },
+        "threads": {
+          "min": 15,
+          "mean": 15.89,
+          "max": 17,
+          "p95": 17
+        },
+        "handles": {
+          "min": 705,
+          "mean": 709.0,
+          "max": 712,
+          "p95": 712
+        },
+        "first_private_ws_mb": 42.47,
+        "last_private_ws_mb": 42.46
+      }
+    },
+    "04-translating-sse": {
+      "31544": {
+        "samples": 53,
+        "private_ws_mb": {
+          "min": 39.81,
+          "mean": 42.93,
+          "max": 48.95,
+          "p95": 48.91
+        },
+        "ws_mb": {
+          "min": 139.57,
+          "mean": 151.06,
+          "max": 157.77,
+          "p95": 157.75
+        },
+        "commit_mb": {
+          "min": 119.66,
+          "mean": 125.59,
+          "max": 149.25,
+          "p95": 149.09
+        },
+        "peak_ws_mb": {
+          "min": 139.62,
+          "mean": 155.72,
+          "max": 157.9,
+          "p95": 157.9
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.55,
+          "max": 3.42,
+          "p95": 2.65
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.09,
+          "max": 0.55,
+          "p95": 0.42
+        },
+        "threads": {
+          "min": 15,
+          "mean": 24.0,
+          "max": 27,
+          "p95": 27
+        },
+        "handles": {
+          "min": 707,
+          "mean": 805.58,
+          "max": 820,
+          "p95": 820
+        },
+        "first_private_ws_mb": 42.46,
+        "last_private_ws_mb": 39.81
+      }
+    },
+    "unlabeled": {
+      "31544": {
+        "samples": 1,
+        "private_ws_mb": {
+          "min": 39.73,
+          "mean": 39.73,
+          "max": 39.73,
+          "p95": 39.73
+        },
+        "ws_mb": {
+          "min": 149.57,
+          "mean": 149.57,
+          "max": 149.57,
+          "p95": 149.57
+        },
+        "commit_mb": {
+          "min": 119.85,
+          "mean": 119.85,
+          "max": 119.85,
+          "p95": 119.85
+        },
+        "peak_ws_mb": {
+          "min": 157.9,
+          "mean": 157.9,
+          "max": 157.9,
+          "p95": 157.9
+        },
+        "cpu_pct": {
+          "min": 0.36,
+          "mean": 0.36,
+          "max": 0.36,
+          "p95": 0.36
+        },
+        "cpu_cores": {
+          "min": 0.06,
+          "mean": 0.06,
+          "max": 0.06,
+          "p95": 0.06
+        },
+        "threads": {
+          "min": 21,
+          "mean": 21.0,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 810,
+          "mean": 810.0,
+          "max": 810,
+          "p95": 810
+        },
+        "first_private_ws_mb": 39.73,
+        "last_private_ws_mb": 39.73
+      }
+    },
+    "05-after-translation-idle": {
+      "31544": {
+        "samples": 24,
+        "private_ws_mb": {
+          "min": 39.71,
+          "mean": 39.75,
+          "max": 39.77,
+          "p95": 39.77
+        },
+        "ws_mb": {
+          "min": 149.56,
+          "mean": 149.59,
+          "max": 149.62,
+          "p95": 149.62
+        },
+        "commit_mb": {
+          "min": 119.82,
+          "mean": 119.88,
+          "max": 119.92,
+          "p95": 119.92
+        },
+        "peak_ws_mb": {
+          "min": 157.9,
+          "mean": 157.9,
+          "max": 157.9,
+          "p95": 157.9
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.22,
+          "max": 0.65,
+          "p95": 0.56
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.04,
+          "max": 0.1,
+          "p95": 0.09
+        },
+        "threads": {
+          "min": 20,
+          "mean": 21.92,
+          "max": 23,
+          "p95": 23
+        },
+        "handles": {
+          "min": 807,
+          "mean": 811.42,
+          "max": 814,
+          "p95": 814
+        },
+        "first_private_ws_mb": 39.73,
+        "last_private_ws_mb": 39.74
+      }
+    },
+    "01-settings-cycle-1-open": {
+      "31544": {
+        "samples": 5,
+        "private_ws_mb": {
+          "min": 39.74,
+          "mean": 47.99,
+          "max": 50.08,
+          "p95": 50.08
+        },
+        "ws_mb": {
+          "min": 149.59,
+          "mean": 158.79,
+          "max": 161.14,
+          "p95": 161.14
+        },
+        "commit_mb": {
+          "min": 119.88,
+          "mean": 134.18,
+          "max": 137.78,
+          "p95": 137.78
+        },
+        "peak_ws_mb": {
+          "min": 157.9,
+          "mean": 160.48,
+          "max": 161.17,
+          "p95": 161.17
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 1.0,
+          "max": 4.15,
+          "p95": 4.15
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.16,
+          "max": 0.66,
+          "p95": 0.66
+        },
+        "threads": {
+          "min": 21,
+          "mean": 22.0,
+          "max": 23,
+          "p95": 23
+        },
+        "handles": {
+          "min": 805,
+          "mean": 806.2,
+          "max": 811,
+          "p95": 811
+        },
+        "first_private_ws_mb": 39.74,
+        "last_private_ws_mb": 50.05
+      }
+    },
+    "01-settings-cycle-1-closed": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 50.05,
+          "mean": 50.05,
+          "max": 50.05,
+          "p95": 50.05
+        },
+        "ws_mb": {
+          "min": 161.16,
+          "mean": 161.16,
+          "max": 161.16,
+          "p95": 161.16
+        },
+        "commit_mb": {
+          "min": 100.86,
+          "mean": 128.51,
+          "max": 137.73,
+          "p95": 137.73
+        },
+        "peak_ws_mb": {
+          "min": 161.17,
+          "mean": 161.17,
+          "max": 161.17,
+          "p95": 161.17
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.07,
+          "max": 0.09,
+          "p95": 0.09
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.01,
+          "p95": 0.01
+        },
+        "threads": {
+          "min": 21,
+          "mean": 21.0,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 805,
+          "mean": 805.0,
+          "max": 805,
+          "p95": 805
+        },
+        "first_private_ws_mb": 50.05,
+        "last_private_ws_mb": 50.05
+      }
+    },
+    "02-settings-cycle-2-open": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 50.37,
+          "mean": 50.38,
+          "max": 50.43,
+          "p95": 50.43
+        },
+        "ws_mb": {
+          "min": 162.0,
+          "mean": 162.02,
+          "max": 162.07,
+          "p95": 162.07
+        },
+        "commit_mb": {
+          "min": 125.63,
+          "mean": 125.93,
+          "max": 126.25,
+          "p95": 126.25
+        },
+        "peak_ws_mb": {
+          "min": 162.07,
+          "mean": 162.07,
+          "max": 162.07,
+          "p95": 162.07
+        },
+        "cpu_pct": {
+          "min": 0.09,
+          "mean": 0.43,
+          "max": 1.18,
+          "p95": 1.18
+        },
+        "cpu_cores": {
+          "min": 0.01,
+          "mean": 0.07,
+          "max": 0.19,
+          "p95": 0.19
+        },
+        "threads": {
+          "min": 21,
+          "mean": 21.0,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 805,
+          "mean": 805.0,
+          "max": 805,
+          "p95": 805
+        },
+        "first_private_ws_mb": 50.43,
+        "last_private_ws_mb": 50.37
+      }
+    },
+    "02-settings-cycle-2-closed": {
+      "31544": {
+        "samples": 3,
+        "private_ws_mb": {
+          "min": 50.35,
+          "mean": 50.36,
+          "max": 50.37,
+          "p95": 50.37
+        },
+        "ws_mb": {
+          "min": 161.93,
+          "mean": 161.93,
+          "max": 161.94,
+          "p95": 161.94
+        },
+        "commit_mb": {
+          "min": 125.6,
+          "mean": 125.61,
+          "max": 125.63,
+          "p95": 125.63
+        },
+        "peak_ws_mb": {
+          "min": 162.07,
+          "mean": 162.07,
+          "max": 162.07,
+          "p95": 162.07
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.15,
+          "max": 0.36,
+          "p95": 0.36
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.02,
+          "max": 0.06,
+          "p95": 0.06
+        },
+        "threads": {
+          "min": 20,
+          "mean": 20.33,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 798,
+          "mean": 800.33,
+          "max": 805,
+          "p95": 805
+        },
+        "first_private_ws_mb": 50.37,
+        "last_private_ws_mb": 50.35
+      }
+    },
+    "03-settings-cycle-3-open": {
+      "31544": {
+        "samples": 5,
+        "private_ws_mb": {
+          "min": 50.3,
+          "mean": 50.64,
+          "max": 50.72,
+          "p95": 50.72
+        },
+        "ws_mb": {
+          "min": 161.88,
+          "mean": 162.65,
+          "max": 162.84,
+          "p95": 162.84
+        },
+        "commit_mb": {
+          "min": 125.53,
+          "mean": 125.91,
+          "max": 126.01,
+          "p95": 126.01
+        },
+        "peak_ws_mb": {
+          "min": 162.07,
+          "mean": 162.69,
+          "max": 162.84,
+          "p95": 162.84
+        },
+        "cpu_pct": {
+          "min": 0.09,
+          "mean": 0.63,
+          "max": 2.41,
+          "p95": 2.41
+        },
+        "cpu_cores": {
+          "min": 0.01,
+          "mean": 0.1,
+          "max": 0.39,
+          "p95": 0.39
+        },
+        "threads": {
+          "min": 19,
+          "mean": 19.8,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 795,
+          "mean": 797.4,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 50.3,
+        "last_private_ws_mb": 50.72
+      }
+    },
+    "03-settings-cycle-3-closed": {
+      "31544": {
+        "samples": 3,
+        "private_ws_mb": {
+          "min": 50.72,
+          "mean": 50.72,
+          "max": 50.72,
+          "p95": 50.72
+        },
+        "ws_mb": {
+          "min": 162.83,
+          "mean": 162.83,
+          "max": 162.83,
+          "p95": 162.83
+        },
+        "commit_mb": {
+          "min": 126.01,
+          "mean": 126.01,
+          "max": 126.01,
+          "p95": 126.01
+        },
+        "peak_ws_mb": {
+          "min": 162.84,
+          "mean": 162.84,
+          "max": 162.84,
+          "p95": 162.84
+        },
+        "cpu_pct": {
+          "min": 0.09,
+          "mean": 0.15,
+          "max": 0.28,
+          "p95": 0.28
+        },
+        "cpu_cores": {
+          "min": 0.01,
+          "mean": 0.02,
+          "max": 0.04,
+          "p95": 0.04
+        },
+        "threads": {
+          "min": 20,
+          "mean": 20.0,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 798,
+          "mean": 798.0,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 50.72,
+        "last_private_ws_mb": 50.72
+      }
+    },
+    "04-settings-cycle-4-open": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 48.6,
+          "mean": 49.12,
+          "max": 50.68,
+          "p95": 50.68
+        },
+        "ws_mb": {
+          "min": 160.94,
+          "mean": 161.4,
+          "max": 162.79,
+          "p95": 162.79
+        },
+        "commit_mb": {
+          "min": 124.36,
+          "mean": 124.76,
+          "max": 125.95,
+          "p95": 125.95
+        },
+        "peak_ws_mb": {
+          "min": 162.84,
+          "mean": 162.86,
+          "max": 162.87,
+          "p95": 162.87
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.3,
+          "max": 0.93,
+          "p95": 0.93
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.05,
+          "max": 0.15,
+          "p95": 0.15
+        },
+        "threads": {
+          "min": 19,
+          "mean": 19.75,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 795,
+          "mean": 797.25,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 50.68,
+        "last_private_ws_mb": 48.6
+      }
+    },
+    "04-settings-cycle-4-closed": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 48.6,
+          "mean": 48.6,
+          "max": 48.6,
+          "p95": 48.6
+        },
+        "ws_mb": {
+          "min": 160.9,
+          "mean": 160.91,
+          "max": 160.94,
+          "p95": 160.94
+        },
+        "commit_mb": {
+          "min": 124.36,
+          "mean": 124.36,
+          "max": 124.36,
+          "p95": 124.36
+        },
+        "peak_ws_mb": {
+          "min": 162.87,
+          "mean": 162.87,
+          "max": 162.87,
+          "p95": 162.87
+        },
+        "cpu_pct": {
+          "min": 0.18,
+          "mean": 0.21,
+          "max": 0.28,
+          "p95": 0.28
+        },
+        "cpu_cores": {
+          "min": 0.03,
+          "mean": 0.03,
+          "max": 0.04,
+          "p95": 0.04
+        },
+        "threads": {
+          "min": 20,
+          "mean": 20.0,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 798,
+          "mean": 798.0,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 48.6,
+        "last_private_ws_mb": 48.6
+      }
+    },
+    "05-settings-cycle-5-open": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 48.57,
+          "mean": 50.41,
+          "max": 51.02,
+          "p95": 51.02
+        },
+        "ws_mb": {
+          "min": 160.87,
+          "mean": 163.06,
+          "max": 163.79,
+          "p95": 163.79
+        },
+        "commit_mb": {
+          "min": 124.32,
+          "mean": 126.06,
+          "max": 126.64,
+          "p95": 126.64
+        },
+        "peak_ws_mb": {
+          "min": 162.87,
+          "mean": 163.56,
+          "max": 163.79,
+          "p95": 163.79
+        },
+        "cpu_pct": {
+          "min": 0.09,
+          "mean": 0.63,
+          "max": 1.95,
+          "p95": 1.95
+        },
+        "cpu_cores": {
+          "min": 0.01,
+          "mean": 0.1,
+          "max": 0.31,
+          "p95": 0.31
+        },
+        "threads": {
+          "min": 19,
+          "mean": 19.75,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 795,
+          "mean": 797.25,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 48.57,
+        "last_private_ws_mb": 51.02
+      }
+    },
+    "05-settings-cycle-5-closed": {
+      "31544": {
+        "samples": 4,
+        "private_ws_mb": {
+          "min": 51.02,
+          "mean": 51.02,
+          "max": 51.02,
+          "p95": 51.02
+        },
+        "ws_mb": {
+          "min": 163.79,
+          "mean": 163.79,
+          "max": 163.79,
+          "p95": 163.79
+        },
+        "commit_mb": {
+          "min": 126.64,
+          "mean": 126.64,
+          "max": 126.64,
+          "p95": 126.64
+        },
+        "peak_ws_mb": {
+          "min": 163.79,
+          "mean": 163.79,
+          "max": 163.79,
+          "p95": 163.79
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.09,
+          "max": 0.28,
+          "p95": 0.28
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.04,
+          "p95": 0.04
+        },
+        "threads": {
+          "min": 20,
+          "mean": 20.0,
+          "max": 20,
+          "p95": 20
+        },
+        "handles": {
+          "min": 798,
+          "mean": 798.0,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 51.02,
+        "last_private_ws_mb": 51.02
+      }
+    },
+    "06-after-settings-cycles": {
+      "31544": {
+        "samples": 17,
+        "private_ws_mb": {
+          "min": 50.98,
+          "mean": 51.01,
+          "max": 51.02,
+          "p95": 51.02
+        },
+        "ws_mb": {
+          "min": 163.75,
+          "mean": 163.99,
+          "max": 164.06,
+          "p95": 164.06
+        },
+        "commit_mb": {
+          "min": 126.58,
+          "mean": 126.63,
+          "max": 126.64,
+          "p95": 126.64
+        },
+        "peak_ws_mb": {
+          "min": 163.79,
+          "mean": 164.0,
+          "max": 164.06,
+          "p95": 164.06
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.08,
+          "max": 0.37,
+          "p95": 0.37
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.06,
+          "p95": 0.06
+        },
+        "threads": {
+          "min": 19,
+          "mean": 20.47,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 795,
+          "mean": 795.0,
+          "max": 795,
+          "p95": 795
+        },
+        "first_private_ws_mb": 50.98,
+        "last_private_ws_mb": 51.02
+      }
+    },
+    "07-tray-hidden": {
+      "31544": {
+        "samples": 58,
+        "private_ws_mb": {
+          "min": 51.02,
+          "mean": 51.02,
+          "max": 51.05,
+          "p95": 51.05
+        },
+        "ws_mb": {
+          "min": 163.97,
+          "mean": 163.98,
+          "max": 164.06,
+          "p95": 164.06
+        },
+        "commit_mb": {
+          "min": 126.64,
+          "mean": 126.65,
+          "max": 126.68,
+          "p95": 126.68
+        },
+        "peak_ws_mb": {
+          "min": 164.06,
+          "mean": 164.08,
+          "max": 164.08,
+          "p95": 164.08
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.01,
+          "max": 0.28,
+          "p95": 0.09
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.04,
+          "p95": 0.01
+        },
+        "threads": {
+          "min": 21,
+          "mean": 21.07,
+          "max": 22,
+          "p95": 22
+        },
+        "handles": {
+          "min": 795,
+          "mean": 795.98,
+          "max": 798,
+          "p95": 798
+        },
+        "first_private_ws_mb": 51.02,
+        "last_private_ws_mb": 51.02
+      }
+    },
+    "08-trim-workingset-experiment": {
+      "31544": {
+        "samples": 17,
+        "private_ws_mb": {
+          "min": 0.0,
+          "mean": 15.14,
+          "max": 51.02,
+          "p95": 51.02
+        },
+        "ws_mb": {
+          "min": 0.0,
+          "mean": 48.53,
+          "max": 163.97,
+          "p95": 163.97
+        },
+        "commit_mb": {
+          "min": 126.64,
+          "mean": 126.65,
+          "max": 126.64,
+          "p95": 126.64
+        },
+        "peak_ws_mb": {
+          "min": 164.08,
+          "mean": 164.08,
+          "max": 164.08,
+          "p95": 164.08
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0,
+          "p95": 0.0
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0,
+          "p95": 0.0
+        },
+        "threads": {
+          "min": 21,
+          "mean": 21.0,
+          "max": 21,
+          "p95": 21
+        },
+        "handles": {
+          "min": 798,
+          "mean": 798.29,
+          "max": 799,
+          "p95": 799
+        },
+        "first_private_ws_mb": 51.02,
+        "last_private_ws_mb": 0.57
+      }
+    },
+    "09-restored-from-tray": {
+      "31544": {
+        "samples": 30,
+        "private_ws_mb": {
+          "min": 0.57,
+          "mean": 6.35,
+          "max": 8.01,
+          "p95": 8.01
+        },
+        "ws_mb": {
+          "min": 1.37,
+          "mean": 20.2,
+          "max": 25.21,
+          "p95": 25.21
+        },
+        "commit_mb": {
+          "min": 126.58,
+          "mean": 126.61,
+          "max": 126.68,
+          "p95": 126.68
+        },
+        "peak_ws_mb": {
+          "min": 164.08,
+          "mean": 164.08,
+          "max": 164.08,
+          "p95": 164.08
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.09,
+          "p95": 0.0
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.01,
+          "p95": 0.0
+        },
+        "threads": {
+          "min": 19,
+          "mean": 19.93,
+          "max": 22,
+          "p95": 22
+        },
+        "handles": {
+          "min": 794,
+          "mean": 796.47,
+          "max": 802,
+          "p95": 802
+        },
+        "first_private_ws_mb": 0.57,
+        "last_private_ws_mb": 8.01
+      }
+    },
+    "10-long-idle-post-trim": {
+      "31544": {
+        "samples": 9,
+        "private_ws_mb": {
+          "min": 8.01,
+          "mean": 8.01,
+          "max": 8.01,
+          "p95": 8.01
+        },
+        "ws_mb": {
+          "min": 25.21,
+          "mean": 25.21,
+          "max": 25.21,
+          "p95": 25.21
+        },
+        "commit_mb": {
+          "min": 126.58,
+          "mean": 126.58,
+          "max": 126.58,
+          "p95": 126.58
+        },
+        "peak_ws_mb": {
+          "min": 164.08,
+          "mean": 164.08,
+          "max": 164.08,
+          "p95": 164.08
+        },
+        "cpu_pct": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0,
+          "p95": 0.0
+        },
+        "cpu_cores": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0,
+          "p95": 0.0
+        },
+        "threads": {
+          "min": 19,
+          "mean": 19.0,
+          "max": 19,
+          "p95": 19
+        },
+        "handles": {
+          "min": 794,
+          "mean": 794.0,
+          "max": 794,
+          "p95": 794
+        },
+        "first_private_ws_mb": 8.01,
+        "last_private_ws_mb": 8.01
+      }
+    }
+  }
+}
