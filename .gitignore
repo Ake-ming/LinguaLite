@@ -1,0 +1,29 @@
+# ---- 构建产物 ----
+[Bb]in/
+[Oo]bj/
+dist/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# ---- 运行时生成（可能含 API Key 与个人翻译历史，绝不能进仓库）----
+config.json
+history.json
+error.log
+*.log
+*.err
+
+# ---- 性能测试的临时目录与状态文件（原始 csv/json 数据要保留）----
+性能测试/app/
+性能测试/*.flag
+性能测试/scenario*.txt
+性能测试/__pycache__/
+
+# ---- 编辑器 / 系统 ----
+__pycache__/
+*.pyc
+*.pyo
+Thumbs.db
+desktop.ini
+.DS_Store
