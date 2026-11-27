@@ -685,9 +685,7 @@ public sealed class MainWindow : Window
             UpdateTranslateEnabled();
         };
 
-        _inputPlaceholder = Typo.Label("请输入文本…", 15, Theme.TextMuted);
-        _inputPlaceholder.Margin = new Thickness(20, 12, 20, 12);
-        _inputPlaceholder.IsHitTestVisible = false;
+        _inputPlaceholder = PaneHint("请输入文本…", _input);
         Grid.SetRow(_inputPlaceholder, 1);
         pane.Children.Add(_inputPlaceholder);
 
@@ -698,6 +696,33 @@ public sealed class MainWindow : Window
         pane.Children.Add(footer);
 
         return pane;
+    }
+
+    /// <summary>
+    /// 输入 / 输出框的空状态提示（「请输入文本…」「译文将显示在这里」）。
+    /// <para>要点是它必须和 TextBox 里的文字落在**同一行**：WPF 的 TextBox 把第一行文字的起点放在
+    /// <c>Padding.Left + 2</c>、<c>Padding.Top</c>（垂直方向正好等于上内边距，水平方向还有 2px 的
+    /// 内部内缩），光标线也画在这条行盒里。所以这里统一从 TextBox 的字体和 Padding 反推位置，
+    /// 不再手写固定边距——否则提示会比光标低半行（老版本写的是 Margin(20, 12)，正好低了 6px）。</para>
+    /// <para>字体、字号、TextFormattingMode 都跟 TextBox 保持一致，自然行高
+    /// （FontFamily.LineSpacing × FontSize）也就一致，提示文字和输入文字的基线才是同一条。</para>
+    /// </summary>
+    private static TextBlock PaneHint(string text, TextBox box)
+    {
+        var hint = new TextBlock
+        {
+            Text = text,
+            FontFamily = box.FontFamily,
+            FontSize = box.FontSize,
+            Foreground = Theme.TextMuted,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Top,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(box.Padding.Left + 2, box.Padding.Top, box.Padding.Right, 0),
+            IsHitTestVisible = false,
+        };
+        TextOptions.SetTextFormattingMode(hint, TextFormattingMode.Display);
+        return hint;
     }
 
     /// <summary>
@@ -1007,9 +1032,7 @@ public sealed class MainWindow : Window
         Grid.SetRow(_output, 1);
         pane.Children.Add(_output);
 
-        _outputHint = Typo.Label("译文将显示在这里", 15, Theme.TextMuted);
-        _outputHint.Margin = new Thickness(20, 12, 20, 12);
-        _outputHint.IsHitTestVisible = false;
+        _outputHint = PaneHint("译文将显示在这里", _output);
         Grid.SetRow(_outputHint, 1);
         pane.Children.Add(_outputHint);
 
@@ -1209,50 +1232,113 @@ public sealed class MainWindow : Window
 
         var list = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(10, 8, 10, 10) };
 
+        // 「其他语言」默认折叠：常用语种直接铺开，不常用的收在下面，但一样能选、能搜
+        bool showOptional = Languages.IsOptional(Config.TargetLanguage);
+
+        void AddRow(LanguageInfo language, bool optional)
+        {
+            var selected = language.Code == Config.TargetLanguage;
+
+            var label = Typo.Label(language.Name, 13.5, selected ? Theme.AccentText : Theme.TextPrimary,
+                selected ? FontWeights.SemiBold : FontWeights.Normal, wrap: false);
+            label.Margin = new Thickness(8, 0, 0, 0);
+            label.VerticalAlignment = VerticalAlignment.Center;
+
+            var rowContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            rowContent.Children.Add(new FlagIcon(language.Flag, 14));
+            rowContent.Children.Add(label);
+
+            if (optional)
+            {
+                var tag = Typo.Label("其他", 11, Theme.TextMuted, wrap: false);
+                tag.Margin = new Thickness(8, 0, 0, 0);
+                tag.VerticalAlignment = VerticalAlignment.Center;
+                rowContent.Children.Add(tag);
+            }
+
+            if (selected)
+                rowContent.Children.Add(new Border
+                {
+                    Child = Icons.Create(IconKind.Check, 15, Theme.Accent, 2),
+                    Margin = new Thickness(10, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+
+            var item = new HoverButton(rowContent, 8) { Padding = new Thickness(10, 7, 10, 7) };
+            item.SetColors(selected ? Theme.AccentSoft : Theme.WindowBg, Theme.Hover, Theme.Pressed);
+            string code = language.Code;
+            item.Clicked += (_, _) =>
+            {
+                Config.TargetLanguage = code;
+                SaveConfig();
+                CloseOverlay();
+                UpdateTargetPill();
+                SetStatus($"目标语言已切换为 {language.Name}", "ok");
+            };
+            list.Children.Add(item);
+        }
+
         void Rebuild()
         {
             list.Children.Clear();
             string keyword = searchBox.Text.Trim();
 
-            foreach (var language in Languages.Targets())
+            // 搜索时常用语种和其他语言一起匹配：冷门语种直接打英文名/中文名就能找到
+            if (keyword.Length > 0)
             {
-                if (keyword.Length > 0 && !Languages.Matches(language, keyword)) continue;
-
-                var selected = language.Code == Config.TargetLanguage;
-
-                var label = Typo.Label(language.Name, 13.5, selected ? Theme.AccentText : Theme.TextPrimary,
-                    selected ? FontWeights.SemiBold : FontWeights.Normal, wrap: false);
-                label.Margin = new Thickness(8, 0, 0, 0);
-                label.VerticalAlignment = VerticalAlignment.Center;
-
-                var rowContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                rowContent.Children.Add(new FlagIcon(language.Flag, 14));
-                rowContent.Children.Add(label);
-
-                if (selected)
-                    rowContent.Children.Add(new Border
-                    {
-                        Child = Icons.Create(IconKind.Check, 15, Theme.Accent, 2),
-                        Margin = new Thickness(10, 0, 0, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                    });
-
-                var item = new HoverButton(rowContent, 8) { Padding = new Thickness(10, 7, 10, 7) };
-                item.SetColors(selected ? Theme.AccentSoft : Theme.WindowBg, Theme.Hover, Theme.Pressed);
-                string code = language.Code;
-                item.Clicked += (_, _) =>
+                int shown = 0;
+                foreach (var language in Languages.Everything())
                 {
-                    Config.TargetLanguage = code;
-                    SaveConfig();
-                    CloseOverlay();
-                    UpdateTargetPill();
-                    SetStatus($"目标语言已切换为 {language.Name}", "ok");
-                };
-                list.Children.Add(item);
+                    if (!Languages.Matches(language, keyword)) continue;
+                    AddRow(language, !language.Common);
+                    shown++;
+                }
+
+                if (shown == 0)
+                    list.Children.Add(Typo.Muted("没有匹配的语言。", 12.5));
+                return;
             }
 
-            if (list.Children.Count == 0)
-                list.Children.Add(Typo.Muted("没有匹配的语言。", 12.5));
+            foreach (var language in Languages.Targets())
+                AddRow(language, optional: false);
+
+            // 当前目标就在「其他语言」里时，折叠着也把它单独显示出来，勾选状态才看得见
+            var current = Languages.Find(Config.TargetLanguage);
+            if (current is not null && !current.Common && !showOptional)
+                AddRow(current, optional: true);
+
+            list.Children.Add(new Border
+            {
+                Height = 1,
+                Background = Theme.Line,
+                Margin = new Thickness(10, 8, 10, 0),
+            });
+
+            var head = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            head.Children.Add(new Border
+            {
+                Child = Icons.Create(showOptional ? IconKind.ChevronDown : IconKind.ChevronRight, 13, Theme.TextMuted, 1.8),
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 13,
+            });
+
+            var headText = Typo.Label(showOptional ? "收起其他语言" : $"其他语言 · {Languages.Optionals().Count} 种", 12.5, Theme.TextMuted, wrap: false);
+            headText.Margin = new Thickness(8, 0, 0, 0);
+            headText.VerticalAlignment = VerticalAlignment.Center;
+            head.Children.Add(headText);
+
+            var toggle = new HoverButton(head, 8) { Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 4, 0, 0) };
+            toggle.SetColors(Theme.WindowBg, Theme.Hover, Theme.Pressed);
+            toggle.Clicked += (_, _) =>
+            {
+                showOptional = !showOptional;
+                Rebuild();
+            };
+            list.Children.Add(toggle);
+
+            if (showOptional)
+                foreach (var language in Languages.Optionals())
+                    AddRow(language, optional: true);
         }
 
         searchBox.TextChanged += (_, _) =>
@@ -1874,7 +1960,7 @@ public sealed class MainWindow : Window
         }
 
         var targetInfo = Languages.Find(targetCode) ?? Languages.Find(Languages.ZhCN)!;
-        string systemPrompt = Config.Options.BuildSystemPrompt(targetInfo.Code, targetInfo.Name);
+        string systemPrompt = Config.Options.BuildSystemPrompt(targetInfo.Code, targetInfo.PromptName);
 
         ChatRequest BuildRequest(string userText, bool withImage, string? extraJson) => new()
         {
