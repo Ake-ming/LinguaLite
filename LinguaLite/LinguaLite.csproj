@@ -9,7 +9,7 @@
     <AssemblyName>LinguaLite</AssemblyName>
     <RootNamespace>LinguaLite</RootNamespace>
     <Product>LinguaLite 轻量翻译</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
 
     <!-- 应用图标（exe / 任务栏 / 快捷方式都取它）；窗口图标由 MainWindow 通过 pack URI 读取 -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
