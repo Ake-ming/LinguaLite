@@ -6,8 +6,19 @@ using System.Text.RegularExpressions;
 
 namespace LinguaLite.Core;
 
-/// <summary>系统 OCR 的结果。</summary>
-public sealed record OcrOutcome(bool Ok, string Text, string Language, long ElapsedMs, string Error)
+/// <summary>OCR 识别出的一个词（或 CJK 单字）及其在图片里的像素位置。</summary>
+public sealed record OcrWordBox(string Text, double X, double Y, double Width, double Height);
+
+/// <summary>系统 OCR 的结果。Words 只有要求带坐标时才会有值（图片排版用）。</summary>
+public sealed record OcrOutcome(
+    bool Ok,
+    string Text,
+    string Language,
+    long ElapsedMs,
+    string Error,
+    IReadOnlyList<OcrWordBox>? Words = null,
+    int PixelWidth = 0,
+    int PixelHeight = 0)
 {
     public static OcrOutcome Failure(string error) => new(false, "", "", 0, error);
 }
@@ -59,6 +70,30 @@ public static class SystemOcr
         finally
         {
             try { File.Delete(path); } catch { /* 临时文件删不掉不影响结果 */ }
+        }
+    }
+
+    /// <summary>
+    /// 对磁盘上已有的图片直接跑系统 OCR（不复制、不搬家）。
+    /// 正常翻译流程走 <see cref="RecognizeAsync"/>（字节进、结果出），这个入口给内部测试和「已经有文件路径」的场景用。
+    /// </summary>
+    public static async Task<OcrOutcome> RecognizeFileAsync(string imagePath, CancellationToken ct)
+    {
+        if (!IsAvailable) return OcrOutcome.Failure("找不到 Windows PowerShell，无法使用系统 OCR");
+        if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+            return OcrOutcome.Failure("图片文件不存在");
+
+        try
+        {
+            return await RunScriptAsync(imagePath, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return OcrOutcome.Failure("已取消");
+        }
+        catch (Exception ex)
+        {
+            return OcrOutcome.Failure(ex.Message);
         }
     }
 
@@ -162,7 +197,32 @@ public static class SystemOcr
                 ? langElement.GetString() ?? ""
                 : "";
 
-            return new OcrOutcome(true, Tidy(text), lang, sw.ElapsedMilliseconds, "");
+            int pixelWidth = ReadInt(root, "w");
+            int pixelHeight = ReadInt(root, "h");
+
+            var words = new List<OcrWordBox>();
+            if (root.TryGetProperty("words", out var wordsElement) && wordsElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in wordsElement.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    if (!item.TryGetProperty("t", out var tElement) || tElement.ValueKind != JsonValueKind.String) continue;
+
+                    var word = (tElement.GetString() ?? "").Trim();
+                    if (word.Length == 0) continue;
+
+                    words.Add(new OcrWordBox(
+                        word,
+                        ReadDouble(item, "x"),
+                        ReadDouble(item, "y"),
+                        ReadDouble(item, "w"),
+                        ReadDouble(item, "h")));
+
+                    if (words.Count >= 1500) break;
+                }
+            }
+
+            return new OcrOutcome(true, Tidy(text), lang, sw.ElapsedMilliseconds, "", words, pixelWidth, pixelHeight);
         }
         catch (JsonException)
         {
@@ -215,23 +275,66 @@ try {
 
     $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
     $lines = @()
-    foreach ($line in $result.Lines) { $lines += $line.Text }
+    $words = New-Object System.Collections.ArrayList
+    foreach ($line in $result.Lines) {
+        $lines += $line.Text
+        foreach ($word in $line.Words) {
+            $r = $word.BoundingRect
+            if ($r.Width -le 0 -or $r.Height -le 0) { continue }
+            [void]$words.Add([ordered]@{
+                t = $word.Text
+                x = [math]::Round($r.X, 1)
+                y = [math]::Round($r.Y, 1)
+                w = [math]::Round($r.Width, 1)
+                h = [math]::Round($r.Height, 1)
+            })
+            if ($words.Count -ge 1500) { break }
+        }
+        if ($words.Count -ge 1500) { break }
+    }
     [ordered]@{
         ok = $true
         lang = $engine.RecognizerLanguage.LanguageTag
         text = ($lines -join "`n")
-    } | ConvertTo-Json -Compress
+        w = $bitmap.PixelWidth
+        h = $bitmap.PixelHeight
+        words = $words
+    } | ConvertTo-Json -Compress -Depth 4
 }
 catch {
-    $msg = $_.Exception.Message
+    # 取最内层的原因：外层常常只是 "调用 Wait 时发生异常"，真正的原因在里面
+    $ex = $_.Exception
+    while ($null -ne $ex.InnerException) { $ex = $ex.InnerException }
+    $msg = $ex.Message
+    if (-not $msg) { $msg = $_.Exception.Message }
     if ($msg) { $msg = $msg.Replace('\', '/').Replace('"', "'") } else { $msg = 'unknown' }
     '{"ok":false,"error":"' + $msg + '"}'
 }
 """;
 
-    /// <summary>Windows OCR 会把中文按单字拆开加空格（"你 好 ，世 界"），这里把 CJK 之间的空格去掉。</summary>
-    private static string Tidy(string text)
+    /// <summary>读一个数字字段；缺失、类型不对、NaN/Inf 都当 0（不让一行脏数据毁掉整张图）。</summary>
+    private static double ReadDouble(JsonElement parent, string name)
     {
+        if (!parent.TryGetProperty(name, out var value)) return 0;
+        double result = value.ValueKind switch
+        {
+            JsonValueKind.Number => value.TryGetDouble(out var d) ? d : 0,
+            JsonValueKind.String => double.TryParse(value.GetString(), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : 0,
+            _ => 0,
+        };
+        return double.IsFinite(result) ? result : 0;
+    }
+
+    private static int ReadInt(JsonElement parent, string name)
+    {
+        double value = ReadDouble(parent, name);
+        if (value <= 0 || value > 100_000) return 0;
+        return (int)Math.Round(value);
+    }
+
+    /// <summary>Windows OCR 会把中文按单字拆开加空格（"你 好 ，世 界"），这里把 CJK 之间的空格去掉。</summary>
+    private static string Tidy(string text)    {
         if (string.IsNullOrEmpty(text)) return "";
         text = text.Replace("\r\n", "\n").Replace('\r', '\n');
         // 只清理「中文/中文标点 之间」的空格，英文单词之间的空格要保留

@@ -74,6 +74,12 @@ public sealed class TranslateOptions
     public bool Stream { get; set; } = true;
     public bool AutoCopy { get; set; }
 
+    /// <summary>
+    /// 图片翻译时「按原图排版」：先用系统 OCR 取文字框，批量翻译后擦掉原文、把译文写回原来的位置。
+    /// 默认关闭——开启后图片不再直接发给模型，改用「OCR + 文本翻译」的链路。
+    /// </summary>
+    public bool LayoutImage { get; set; }
+
     public bool UseTemperature { get; set; }
     public double Temperature { get; set; } = 0.2;
 

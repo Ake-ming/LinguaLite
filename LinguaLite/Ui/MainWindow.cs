@@ -77,6 +77,13 @@ public sealed class MainWindow : Window
     private TextBlock _chipName = null!;
     private TextBlock _chipMeta = null!;
     private HoverButton _ocrChipButton = null!;
+    private HoverButton _layoutChipButton = null!;
+    private TextBlock _layoutChipText = null!;
+    private HoverButton _layoutResultButton = null!;
+
+    /// <summary>「按原图排版」的产物：可反复预览 / 保存 / 复制；换图或清空时丢弃。</summary>
+    private BitmapSource? _layoutImage;
+    private byte[]? _layoutPng;
 
     /// <summary>当前待翻译的图片（同一份字节重复使用，重复翻译不会重新编码）。</summary>
     private ImagePayload? _image;
@@ -765,6 +772,30 @@ public sealed class MainWindow : Window
         _ocrChipButton.SetOutline(Theme.Line);
         _ocrChipButton.Clicked += async (_, _) => await OcrImageNowAsync();
 
+        // 「按原图排版」：开了之后图片不走多模态，改成 OCR 出框 → 批量翻译 → 擦掉原文写回原位
+        _layoutChipText = Typo.Label("按原图排版", 11.5, Theme.TextSecondary, wrap: false);
+        _layoutChipButton = new HoverButton(_layoutChipText, 6)
+        {
+            Padding = new Thickness(8, 4, 8, 4),
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = "按原图排版：先用系统 OCR 取出文字框，一次批量翻译完，再擦掉原文、把译文写回原来的位置。\n"
+                    + "适合截图 / 文档 / 菜单 / 路牌这类平面图；实景照片的背景会被抹平一些。\n"
+                    + "开启后图片不再发给模型（不支持看图的模型也能用，还更省 token）。",
+        };
+        _layoutChipButton.Clicked += (_, _) => ToggleLayoutMode();
+
+        _layoutResultButton = new HoverButton(Typo.Label("查看排版结果", 11.5, Theme.AccentText, wrap: false), 6)
+        {
+            Padding = new Thickness(8, 4, 8, 4),
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = "重新打开这张图的中文排版结果（可保存 PNG / 复制图片）",
+            Visibility = Visibility.Collapsed,
+        };
+        _layoutResultButton.SetColors(Theme.AccentSoft, Theme.Hover, Theme.Pressed);
+        _layoutResultButton.Clicked += (_, _) => ShowLayoutPreview();
+
         var remove = new HoverButton(Icons.Create(IconKind.Close, 12, Theme.TextMuted, 1.8), 6)
         {
             Width = 22,
@@ -777,15 +808,19 @@ public sealed class MainWindow : Window
         remove.Clicked += (_, _) => ClearImage();
 
         var grid = new Grid();
-        for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        for (int i = 0; i < 6; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         Grid.SetColumn(_chipThumb, 0);
         grid.Children.Add(_chipThumb);
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
-        Grid.SetColumn(_ocrChipButton, 2);
+        Grid.SetColumn(_layoutChipButton, 2);
+        grid.Children.Add(_layoutChipButton);
+        Grid.SetColumn(_ocrChipButton, 3);
         grid.Children.Add(_ocrChipButton);
-        Grid.SetColumn(remove, 3);
+        Grid.SetColumn(_layoutResultButton, 4);
+        grid.Children.Add(_layoutResultButton);
+        Grid.SetColumn(remove, 5);
         grid.Children.Add(remove);
 
         _imageChipHost = new Border
@@ -803,7 +838,7 @@ public sealed class MainWindow : Window
         };
     }
 
-    /// <summary>放上一张新图片：清掉旧的 OCR 缓存，刷新胶囊与按钮状态。</summary>
+    /// <summary>放上一张新图片：清掉旧的 OCR 缓存与排版结果，刷新胶囊与按钮状态。</summary>
     private void ApplyImage(ImagePayload image, string status)
     {
         _image = image;
@@ -811,6 +846,8 @@ public sealed class MainWindow : Window
         _ocrFingerprint = null;
         _ocrElapsedMs = 0;
         _ocrLanguage = null;
+        _layoutImage = null;
+        _layoutPng = null;
 
         UpdateImageChip();
         UpdateCharCount();
@@ -819,7 +856,7 @@ public sealed class MainWindow : Window
         SetStatus(status, "ok");
     }
 
-    /// <summary>移除图片（连 OCR 缓存一起清掉）。</summary>
+    /// <summary>移除图片（连 OCR 缓存和排版结果一起清掉）。</summary>
     private void ClearImage(bool silent = false)
     {
         bool had = _image is not null;
@@ -828,6 +865,8 @@ public sealed class MainWindow : Window
         _ocrFingerprint = null;
         _ocrElapsedMs = 0;
         _ocrLanguage = null;
+        _layoutImage = null;
+        _layoutPng = null;
 
         UpdateImageChip();
         UpdateCharCount();
@@ -846,12 +885,15 @@ public sealed class MainWindow : Window
             _imageChipHost.Visibility = Visibility.Collapsed;
             _imageChipHost.ToolTip = null;
             _chipThumb.Background = Theme.FieldBg;
+            if (_layoutResultButton is not null) _layoutResultButton.Visibility = Visibility.Collapsed;
             return;
         }
 
         _imageChipHost.Visibility = Visibility.Visible;
         _chipName.Text = string.IsNullOrWhiteSpace(_image.FileName) ? "图片" : _image.FileName;
         _chipMeta.Text = _image.Summary;
+        StyleLayoutChip();
+        _layoutResultButton.Visibility = _layoutPng is null ? Visibility.Collapsed : Visibility.Visible;
 
         // 缩略图当圆角背景铺满（比额外做裁剪省事，也不会被拉伸变形）
         try
@@ -872,6 +914,12 @@ public sealed class MainWindow : Window
         {
             tip = "还没有选择模型。配置模型后粘贴的图片会直接发给模型，或先用系统 OCR 提取文字。";
         }
+        else if (Config.Options.LayoutImage)
+        {
+            tip = "「按原图排版」已开启：这张图不会发给模型。\n"
+                + "先用系统 OCR 取出文字框，批量翻译后擦掉原文、把译文写回原来的位置。";
+            tip += "\n" + _image.Summary + " · " + _image.MimeType;
+        }
         else
         {
             var vision = ModelCapabilities.Vision(Config, provider, model);
@@ -883,6 +931,28 @@ public sealed class MainWindow : Window
         }
 
         _imageChipHost.ToolTip = tip;
+    }
+
+    /// <summary>「按原图排版」开关的配色：开启时整颗按钮变成强调色，一眼能看出当前走的是哪条链路。</summary>
+    private void StyleLayoutChip()
+    {
+        if (_layoutChipButton is null) return;
+
+        bool on = Config.Options.LayoutImage;
+        _layoutChipButton.SetColors(on ? Theme.AccentSoft : Brushes.Transparent, Theme.Hover, Theme.Pressed);
+        _layoutChipButton.SetOutline(on ? Theme.Accent : Theme.Line);
+        _layoutChipText.Foreground = on ? Theme.AccentText : Theme.TextSecondary;
+        _layoutChipText.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+    }
+
+    private void ToggleLayoutMode()
+    {
+        Config.Options.LayoutImage = !Config.Options.LayoutImage;
+        SaveConfig();
+        UpdateImageChip();
+        SetStatus(Config.Options.LayoutImage
+            ? "已开启「按原图排版」：点翻译会把译文写回原图位置"
+            : "已关闭「按原图排版」：图片仍按原来的方式发给模型", "ok");
     }
 
     /// <summary>正在翻译 / 正在识别时，不接受换图与粘贴，避免一次请求里换掉图片。</summary>
@@ -1932,6 +2002,13 @@ public sealed class MainWindow : Window
             return;
         }
 
+        // 「按原图排版」：图片不走多模态，改成 OCR 出文字框 → 批量翻译 → 擦掉原文、译文写回原位
+        if (image is not null && Config.Options.LayoutImage)
+        {
+            await TranslateImageLayoutAsync(provider, model, image);
+            return;
+        }
+
         // 模型能力：能看图就直接发图，不能看图（或未知）就先走系统 OCR
         bool vision = image is not null && ModelCapabilities.SupportsVision(Config, provider, model);
 
@@ -2116,6 +2193,249 @@ public sealed class MainWindow : Window
         }
 
         _ = detectNote;
+    }
+
+    // ---------------------------------------------------------------- 按原图排版（图片）
+
+    /// <summary>
+    /// 「按原图排版」的图片翻译：系统 OCR 取词框 → 合并成段 → 一次批量翻译 →
+    /// 擦掉原文、把译文写回原来的位置 → 弹出预览（可保存 PNG / 复制图片）。
+    /// <para>整条链路不把图片发给模型，所以纯文本模型也能用，而且省 token；
+    /// 右侧输出区仍然给出逐块译文文本，方便复制。</para>
+    /// </summary>
+    private async Task TranslateImageLayoutAsync(ProviderProfile provider, string model, ImagePayload image)
+    {
+        var targetInfo = Languages.Find(Config.TargetLanguage) ?? Languages.Find(Languages.ZhCN)!;
+
+        _running = true;
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        SetRunningUi(true);
+
+        var total = Stopwatch.StartNew();
+        _layoutImage = null;
+        _layoutPng = null;
+
+        try
+        {
+            SetStatus("正在识别图片里的文字…", "muted");
+            SetMeta("排版翻译 · 识别中");
+
+            var ocrInput = image.ForOcr();
+            var ocr = await SystemOcr.RecognizeAsync(ocrInput.Bytes, ocrInput.Extension, cts.Token).ConfigureAwait(true);
+            if (!ocr.Ok)
+            {
+                ShowOcrFailure(ocr);
+                return;
+            }
+
+            var blocks = ImageLayout.BuildBlocks(ocr.Words ?? Array.Empty<OcrWordBox>());
+            if (blocks.Count == 0)
+            {
+                SetStatus("没有找到可翻译的文字（图片可能是纯图形或照片）", "warn");
+                SetMeta("排版翻译 · 无文字");
+                return;
+            }
+
+            SetStatus($"识别到 {blocks.Count} 块文字，正在翻译…", "muted");
+
+            var translation = await LayoutTranslator.TranslateAsync(
+                blocks, provider, model, Config.Options, targetInfo.Code, targetInfo.PromptName, cts.Token).ConfigureAwait(true);
+
+            if (translation.Map.Count == 0)
+            {
+                SetStatus("翻译没有返回结果" + (translation.Note.Length > 0 ? "：" + translation.Note : ""), "error");
+                return;
+            }
+
+            SetStatus("正在擦除原文并回填译文…", "muted");
+
+            var canvas = ImageLayout.Decode(ocrInput.Bytes);
+            var outcome = ImageLayout.Render(canvas, blocks, translation.Map);
+            total.Stop();
+
+            _layoutImage = outcome.Image;
+            _layoutPng = outcome.Png;
+
+            var text = BuildLayoutText(blocks, translation.Map);
+            _output.Text = text;
+            UpdatePlaceholders();
+            UpdateImageChip();
+
+            string suffix = translation.Missing > 0 ? $" · {translation.Missing} 块保留原文" : "";
+            if (outcome.Photoish) suffix += " · 背景较复杂，擦除可能留痕";
+            SetStatus($"排版完成 · {outcome.Painted}/{blocks.Count} 块 · {total.ElapsedMilliseconds} ms" + suffix, "ok");
+            SetMeta($"排版 · {outcome.Width}×{outcome.Height} · OCR {ocr.ElapsedMs} ms · 翻译 {translation.ElapsedMs} ms");
+
+            if (translation.Note.Length > 0) SetStatus(translation.Note, "warn");
+
+            if (Config.Options.KeepHistory && text.Length > 0)
+            {
+                History.Add(new HistoryItem
+                {
+                    SourceLang = Languages.Auto,
+                    TargetLang = targetInfo.Code,
+                    SourceText = string.IsNullOrWhiteSpace(ocr.Text)
+                        ? "[图片] " + (string.IsNullOrWhiteSpace(image.FileName) ? "剪贴板图片" : image.FileName)
+                        : ocr.Text,
+                    TranslatedText = text,
+                    Model = model,
+                    At = DateTime.Now,
+                    LatencyMs = (int)total.ElapsedMilliseconds,
+                });
+            }
+
+            if (Config.Options.AutoCopy && text.Length > 0) CopyOutput();
+
+            ShowLayoutPreview();
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus("已停止", "muted");
+        }
+        catch (Exception ex)
+        {
+            SetStatus("排版翻译失败：" + ex.Message, "error");
+        }
+        finally
+        {
+            _running = false;
+            _cts = null;
+            SetRunningUi(false);
+            UpdateTranslateEnabled();
+            UpdateImageChip();
+            ScheduleTrayTrim();
+        }
+    }
+
+    /// <summary>把逐块译文拼成右侧输出区的文本（块之间空一行，方便直接复制）。</summary>
+    private static string BuildLayoutText(IReadOnlyList<LayoutBlock> blocks, IReadOnlyDictionary<int, string> map)
+    {
+        var parts = new List<string>(blocks.Count);
+        for (int i = 0; i < blocks.Count; i++)
+            if (map.TryGetValue(i, out var translated) && !string.IsNullOrWhiteSpace(translated))
+                parts.Add(translated.Trim());
+        return string.Join("\n\n", parts);
+    }
+
+    /// <summary>弹出排版结果预览：大图按窗口缩放显示，底部可以保存 / 复制 / 关闭。</summary>
+    private void ShowLayoutPreview()
+    {
+        if (_layoutImage is null)
+        {
+            SetStatus("还没有排版结果", "muted");
+            return;
+        }
+
+        double maxWidth = Math.Max(320, ActualWidth - 160);
+        double maxHeight = Math.Max(240, ActualHeight - 220);
+
+        var image = new Image
+        {
+            Source = _layoutImage,
+            Stretch = Stretch.Uniform,
+            MaxWidth = maxWidth,
+            MaxHeight = maxHeight,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        var body = new Border { Padding = new Thickness(14), Child = image };
+
+        var header = new Border
+        {
+            BorderBrush = Theme.Line,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(14, 10, 14, 10),
+            Child = Typo.Label($"排版结果 · {_layoutImage.PixelWidth}×{_layoutImage.PixelHeight}", 12, Theme.TextMuted),
+        };
+
+        var footer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(14, 8, 14, 12),
+        };
+        footer.Children.Add(PreviewButton("保存 PNG", SaveLayoutImage, primary: true));
+        footer.Children.Add(PreviewButton("复制图片", CopyLayoutImage));
+        footer.Children.Add(PreviewButton("关闭", CloseOverlay));
+
+        double cardWidth = Math.Min(Math.Max(520, _layoutImage.PixelWidth + 44), Math.Max(520, ActualWidth - 80));
+        ShowOverlay(body, cardWidth, OverlayAnchor.Center, 92, header, footer);
+    }
+
+    private HoverButton PreviewButton(string text, Action onClick, bool primary = false)
+    {
+        var label = Typo.Label(text, 12.5, primary ? Brushes.White : Theme.TextPrimary, FontWeights.SemiBold, wrap: false);
+        var button = new HoverButton(label, 8)
+        {
+            Padding = new Thickness(14, 7, 14, 7),
+            Margin = new Thickness(8, 0, 0, 0),
+        };
+        button.SetColors(
+            primary ? Theme.Accent : Theme.FieldBg,
+            primary ? Theme.AccentDark : Theme.Hover,
+            primary ? Theme.AccentDark : Theme.Pressed);
+        if (!primary) button.SetOutline(Theme.Line);
+        button.Clicked += (_, _) => onClick();
+        return button;
+    }
+
+    private void SaveLayoutImage()
+    {
+        if (_layoutPng is null)
+        {
+            SetStatus("还没有排版结果", "muted");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "保存排版结果",
+            Filter = "PNG 图片 (*.png)|*.png",
+            DefaultExt = ".png",
+            AddExtension = true,
+            FileName = SuggestedLayoutFileName(),
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            File.WriteAllBytes(dialog.FileName, _layoutPng);
+            SetStatus("已保存 " + Path.GetFileName(dialog.FileName), "ok");
+        }
+        catch (Exception ex)
+        {
+            SetStatus("保存失败：" + ex.Message, "error");
+        }
+    }
+
+    private string SuggestedLayoutFileName()
+    {
+        var name = string.IsNullOrWhiteSpace(_image?.FileName)
+            ? "排版译文"
+            : Path.GetFileNameWithoutExtension(_image.FileName) + "-译文";
+        return name + ".png";
+    }
+
+    private void CopyLayoutImage()
+    {
+        if (_layoutImage is null) return;
+
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                Clipboard.SetImage(_layoutImage);
+                SetStatus("排版结果已复制为图片", "ok");
+                return;
+            }
+            catch
+            {
+                System.Threading.Thread.Sleep(40);
+            }
+        }
+        SetStatus("复制图片失败（剪贴板被占用）", "error");
     }
 
     /// <summary>这次请求要依次尝试的推理参数（按降级顺序，最后一个一定是 null = 什么都不加）。</summary>
