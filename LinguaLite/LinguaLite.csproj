@@ -37,4 +37,16 @@
     <Resource Include="Assets\app.png" />
   </ItemGroup>
 
+  <!--
+    Plugins\ 是独立的小项目（文字擦除外挂，唯一用 ONNX 的地方），不属于主程序：
+    要从主程序的默认通配里排掉，否则它的 obj/bin 会被当成源码编进来（重复 AssemblyInfo）。
+  -->
+  <ItemGroup>
+    <Compile Remove="Plugins\**" />
+    <Page Remove="Plugins\**" />
+    <Resource Remove="Plugins\**" />
+    <None Remove="Plugins\**" />
+    <ApplicationDefinition Remove="Plugins\**" />
+  </ItemGroup>
+
 </Project>

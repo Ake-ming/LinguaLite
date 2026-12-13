@@ -27,3 +27,7 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---- 「文字擦除」外挂：依赖包 / 模型 / 临时产物（体积大，不进仓库）----
+LinguaLite/Plugins/Inpaint/.pkg/
+LinguaLite/Plugins/Inpaint/models/*.onnx

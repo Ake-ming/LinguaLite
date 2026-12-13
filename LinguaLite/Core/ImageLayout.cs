@@ -197,15 +197,17 @@ public static class ImageLayout
         BitmapSource canvas,
         IReadOnlyList<LayoutBlock> blocks,
         IReadOnlyDictionary<int, string> translations,
+        BitmapSource? erased = null,
         double pixelsPerDip = 1.0)
     {
         int width = canvas.PixelWidth;
         int height = canvas.PixelHeight;
         if (width <= 0 || height <= 0) throw new InvalidOperationException("画布尺寸无效");
 
-        var source = canvas.Format == PixelFormats.Bgra32
-            ? canvas
-            : new FormatConvertedBitmap(canvas, PixelFormats.Bgra32, null, 0);
+        var baseImage = erased ?? canvas;
+        var source = baseImage.Format == PixelFormats.Bgra32
+            ? baseImage
+            : new FormatConvertedBitmap(baseImage, PixelFormats.Bgra32, null, 0);
 
         int stride = width * 4;
         var pixels = new byte[stride * height];
@@ -232,6 +234,35 @@ public static class ImageLayout
             var sample = SampleRegion(pixels, stride, width, height, rect);
             var text = NormalizeForPaint(translated);
             if (text.Length == 0) continue;
+
+            if (erased is not null)
+            {
+                // 原文已经被 inpainting 插件擦掉了：这里只负责把译文写回去
+                bool darkArea = Luminance(sample.Background) < 0.55;
+                var ink = darkArea ? Colors.White : Color.FromRgb(16, 16, 16);
+                var halo = darkArea ? Color.FromArgb(110, 0, 0, 0) : Color.FromArgb(80, 255, 255, 255);
+
+                var layout = FitText(text, block, Math.Max(12, rect.Width * (block.LineCount > 1 ? 1.0 : 1.14)),
+                    Math.Max(12, rect.Height * (block.LineCount > 1 ? 1.03 : 1.45)), typeface, pixelsPerDip);
+                if (layout is null) continue;
+
+                double firstLine = block.LineCount > 1 && block.LineHeight > 0 ? block.LineHeight : rect.Height;
+                double inkBaseline = rect.Y + firstLine * (MostlyCjk(block.Text) ? 0.92 : 0.80);
+                double inkTop = inkBaseline - layout.Baseline;
+
+                layout.SetForegroundBrush(new SolidColorBrush(ink));
+                var haloText = FitText(text, block, Math.Max(12, rect.Width * (block.LineCount > 1 ? 1.0 : 1.14)),
+                    Math.Max(12, rect.Height * (block.LineCount > 1 ? 1.03 : 1.45)), typeface, pixelsPerDip);
+                haloText?.SetForegroundBrush(new SolidColorBrush(halo));
+
+                if (debug)
+                    Console.WriteLine($"  [erase] #{i} at=({rect.X:0},{inkTop:0}) wh=({layout.Width:0}x{layout.Height:0}) ink={ink}");
+
+                if (haloText is not null) texts.Add((haloText, rect.X + 1, inkTop + 1, Brushes.Transparent));
+                texts.Add((layout, rect.X, inkTop, Brushes.Transparent));
+                painted++;
+                continue;
+            }
 
             if (sample.Busy)
             {
@@ -283,7 +314,8 @@ public static class ImageLayout
             if (fitted is null) continue;
 
             double baselineFactor = MostlyCjk(block.Text) ? 0.92 : 0.80;
-            double baseline = rect.Y + rect.Height * baselineFactor;
+            double baselineLine = block.LineCount > 1 && block.LineHeight > 0 ? block.LineHeight : rect.Height;
+            double baseline = rect.Y + baselineLine * baselineFactor;
             double top = baseline - fitted.Baseline;
 
             if (debug)

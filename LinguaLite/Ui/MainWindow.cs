@@ -2239,6 +2239,13 @@ public sealed class MainWindow : Window
 
             SetStatus($"识别到 {blocks.Count} 块文字，正在翻译…", "muted");
 
+            // 擦除外挂和翻译并行跑：一个是本地 CPU 推理，一个是网络请求，互不抢资源。
+            // 插件没装（或模型缺失）时 IsAvailable 为 false，这里直接跳过，后面回退到「模糊 + 底板」。
+            var eraseRects = blocks.Select(b => (b.X, b.Y, b.W, b.H)).ToList();
+            var eraseTask = InpaintBridge.IsAvailable
+                ? InpaintBridge.TryEraseAsync(ocrInput.Bytes, eraseRects, cts.Token)
+                : Task.FromResult<EraseResult?>(null);
+
             var translation = await LayoutTranslator.TranslateAsync(
                 blocks, provider, model, Config.Options, targetInfo.Code, targetInfo.PromptName, cts.Token).ConfigureAwait(true);
 
@@ -2250,8 +2257,16 @@ public sealed class MainWindow : Window
 
             SetStatus("正在擦除原文并回填译文…", "muted");
 
+            var erased = await eraseTask.ConfigureAwait(true);
             var canvas = ImageLayout.Decode(ocrInput.Bytes);
-            var outcome = ImageLayout.Render(canvas, blocks, translation.Map);
+            BitmapSource? erasedBitmap = null;
+            if (erased is not null)
+            {
+                try { erasedBitmap = ImageLayout.Decode(erased.Png); }
+                catch { erasedBitmap = null; }
+            }
+
+            var outcome = ImageLayout.Render(canvas, blocks, translation.Map, erasedBitmap);
             total.Stop();
 
             _layoutImage = outcome.Image;
@@ -2263,9 +2278,11 @@ public sealed class MainWindow : Window
             UpdateImageChip();
 
             string suffix = translation.Missing > 0 ? $" · {translation.Missing} 块保留原文" : "";
-            if (outcome.Photoish) suffix += " · 背景较复杂，擦除可能留痕";
+            if (erasedBitmap is not null) suffix += $" · 已用本地模型擦除原文（{erased!.Patches} 块）";
+            else if (outcome.Photoish) suffix += " · 背景较复杂，擦除可能留痕";
             SetStatus($"排版完成 · {outcome.Painted}/{blocks.Count} 块 · {total.ElapsedMilliseconds} ms" + suffix, "ok");
-            SetMeta($"排版 · {outcome.Width}×{outcome.Height} · OCR {ocr.ElapsedMs} ms · 翻译 {translation.ElapsedMs} ms");
+            SetMeta($"排版 · {outcome.Width}×{outcome.Height} · OCR {ocr.ElapsedMs} ms · 翻译 {translation.ElapsedMs} ms"
+                + (erasedBitmap is not null ? $" · 擦除 {erased!.ElapsedMs} ms" : ""));
 
             if (translation.Note.Length > 0) SetStatus(translation.Note, "warn");
 

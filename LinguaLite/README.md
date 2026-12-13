@@ -308,9 +308,45 @@ Hy-MT2 时代的 38 种 + Hy-MT3 新增的 64 种。
   对比度不够时按背景明暗给黑或白，照片上加 1px 软阴影。
 - **结果**：右侧输出区给出逐块译文文本（方便复制），同时弹出预览，可 **保存 PNG / 复制图片**
   （之后点胶囊上的「查看排版结果」可以再打开）。元信息会写 `排版 · 宽×高 · OCR X ms · 翻译 Y ms`。
-- **已知限制**（P0）：文字检测用的是 Windows 自带 OCR，只能给水平框——竖排、旋转、艺术字效果一般；
-  复杂网页里「一行拆成好几块」的情况仍会出现；照片背景靠模糊 + 底板遮盖，做不到真正的图像修补（那需要 inpainting 模型，
-  见仓库 issue 里的 P1 计划）。
+- **已知限制**（P0，没装擦除插件时）：文字检测用的是 Windows 自带 OCR，只能给水平框——竖排、旋转、艺术字效果一般；
+  复杂网页里「一行拆成好几块」的情况仍会出现；照片背景靠模糊 + 底板遮盖，做不到真正的图像修补。
+
+#### 可选外挂：文字擦除（让照片背景也能补干净）
+
+装上 `Plugins\Inpaint\` 这个外挂后，「按原图排版」会自动改用它擦除原文——照片、渐变、纹理背景都能补得像样，
+不再需要盖底板。没装、或模型缺失、或调用失败时，一律自动退回上面那套「模糊 + 底板」，行为不受影响。
+
+| 项 | 说明 |
+| --- | --- |
+| 模型 | **MI-GAN 512**（Picsart AI Research，MIT），ONNX，约 **28 MB**：`models\migan.onnx` |
+| 运行时 | ONNX Runtime 1.20.1（原生 `onnxruntime.dll` 约 11 MB + 托管绑定 200 KB），随插件放在同一目录 |
+| 进程 | 一个独立的小程序 `Inpaint.exe`。**主程序不引用 ONNX、不常驻加载模型**，只有在开「按原图排版」并真的点翻译时才被启动一次，用完即退出 |
+| 速度 | 一块文字约 0.5–0.8 s；一页常见网页（15–30 块文字）**约 10–20 s**，和翻译请求并行跑（本地推理 + 网络请求互不抢） |
+| 原理 | 只把「文字墨迹」当遮罩（不是整块矩形），用周围 48px 做上下文，按块裁切送模型；洞贴字形，补出来的背景才可信 |
+
+目录结构：
+
+```
+Plugins/Inpaint/
+  Inpaint.exe / Inpaint.dll      擦除程序（读 PNG + 矩形 JSON，写回 PNG）
+  onnxruntime.dll                原生推理库
+  models/migan.onnx              模型（28 MB，不进仓库）
+  Inpaint.csproj / Program.cs    源码
+  获取依赖.ps1                   一次性准备 ONNX Runtime 依赖（约 105 MB 的 nupkg）
+```
+
+自己搭一份：
+
+```powershell
+cd LinguaLite\Plugins\Inpaint
+powershell -ExecutionPolicy Bypass -File 获取依赖.ps1     # 下 ONNX Runtime（走代理，失败自动改直连）
+# 模型放 models\migan.onnx：https://huggingface.co/imagingforgood/mi-gan-512-onnx
+#                    国内镜像：https://hf-mirror.com/imagingforgood/mi-gan-512-onnx/resolve/main/migan.onnx
+cd ..\..; powershell -ExecutionPolicy Bypass -File build.ps1   # 打包时会顺手编外挂并复制到 dist
+```
+
+> 主程序仍然零第三方依赖：`dotnet build LinguaLite.csproj` 不需要任何 NuGet 包；
+> 外挂单独一个项目，`build.ps1` 里编译失败也只是「跳过外挂」，不影响主程序打包。
 
 ## 7. 数据放在哪里
 

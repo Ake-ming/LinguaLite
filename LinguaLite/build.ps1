@@ -41,6 +41,32 @@ if ($LASTEXITCODE -ne 0) { throw "打包失败（dotnet publish 退出码 $LASTE
 
 Copy-Item (Join-Path $root "README.md") -Destination $out -Force -ErrorAction SilentlyContinue
 
+# 3.5) 「文字擦除」外挂（可选）：有源码就编，编不动就跳过——主程序不依赖它
+$pluginDir = Join-Path $root "Plugins\Inpaint"
+$pluginProject = Join-Path $pluginDir "Inpaint.csproj"
+$pluginTarget = Join-Path $out "Plugins\Inpaint"
+if (Test-Path $pluginProject) {
+    Write-Host "编译文字擦除外挂…"
+    & $dotnet build $pluginProject -c Release --nologo | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        $pluginOut = Join-Path $pluginDir "bin\Release\net8.0-windows"
+        New-Item -ItemType Directory -Force -Path (Join-Path $pluginTarget "models") | Out-Null
+        foreach ($name in @("Inpaint.exe", "Inpaint.dll", "Inpaint.deps.json", "Inpaint.runtimeconfig.json", "onnxruntime.dll")) {
+            $source = Join-Path $pluginOut $name
+            if (Test-Path $source) { Copy-Item $source -Destination $pluginTarget -Force }
+        }
+        $model = Join-Path $pluginDir "models\migan.onnx"
+        if (Test-Path $model) {
+            Copy-Item $model -Destination (Join-Path $pluginTarget "models") -Force
+            Write-Host "  外挂已打包（含 28 MB 模型）"
+        } else {
+            Write-Host "  外挂已打包，但缺 models\migan.onnx（图片排版会自动退回「模糊 + 底板」）"
+        }
+    } else {
+        Write-Host "  外挂编译失败，已跳过（主程序不受影响）"
+    }
+}
+
 $exe = Join-Path $out "LinguaLite.exe"
 
 # 4) 可选：桌面快捷方式

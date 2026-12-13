@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Inpaint</AssemblyName>
+    <RootNamespace>LinguaLite.Plugins.Inpaint</RootNamespace>
+    <Version>1.0.0</Version>
+    <!-- 单独一个项目：主程序不引用 ONNX，装不装它都不影响主程序体积和启动 -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="ImageIo.cs" />
+  </ItemGroup>
+
+  <!--
+    不写 PackageReference：这里直接引用「已经落地的」ONNX Runtime 二进制，
+    免掉每次 restore 去拉一个 100+ MB 的包（国内网络下基本拉不动）。
+    依赖由 获取依赖.ps1 准备到 .pkg\ 下：
+      .pkg\managed\lib\net8.0\Microsoft.ML.OnnxRuntime.dll   ← 托管绑定（约 200 KB）
+      .pkg\extracted\runtimes\win-x64\native\onnxruntime.dll ← 原生库（约 11 MB）
+  -->
+  <ItemGroup>
+    <Reference Include="Microsoft.ML.OnnxRuntime">
+      <HintPath>$(MSBuildThisFileDirectory).pkg\managed\lib\net8.0\Microsoft.ML.OnnxRuntime.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory).pkg\extracted\runtimes\win-x64\native\onnxruntime.dll"
+          Link="onnxruntime.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="models\migan.onnx" Link="models\migan.onnx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
