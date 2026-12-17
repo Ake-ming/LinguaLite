@@ -36,6 +36,13 @@ public sealed class MainWindow : Window
     private TextBlock _inputPlaceholder = null!;
     private TextBlock _outputHint = null!;
     private TextBlock _charCount = null!;
+
+    // ---- Markdown 预览：右栏在「原文 TextBox」和「渲染后的 FlowDocument」之间切换
+    private FlowDocumentScrollViewer _markdownView = null!;
+    private Border _markdownHost = null!;
+    private HoverButton _markdownButton = null!;
+    private DispatcherTimer _markdownTimer = null!;
+    private bool _markdownDirty;
     private TextBlock _statusText = null!;
     private TextBlock _metaText = null!;
 
@@ -149,6 +156,14 @@ public sealed class MainWindow : Window
         _flushTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
         _flushTimer.Tick += (_, _) => FlushPending();
 
+        // Markdown 预览的重绘节流：流式输出时每 280 ms 最多重排一次，避免每个增量都重建文档
+        _markdownTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(280) };
+        _markdownTimer.Tick += (_, _) =>
+        {
+            _markdownTimer.Stop();
+            if (_markdownDirty) RenderMarkdownNow();
+        };
+
         // 400 ms 采样一次：首字等待多久、流式输出停顿多久（只读本地计时，不产生网络请求）
         _healthTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _healthTimer.Tick += OnHealthTick;
@@ -174,6 +189,7 @@ public sealed class MainWindow : Window
             _trayTrimTimer.Stop();
             _flushTimer.Stop();
             _healthTimer.Stop();
+            _markdownTimer?.Stop();
             _tray?.Dispose();
             _tray = null;
         };
@@ -186,6 +202,7 @@ public sealed class MainWindow : Window
         UpdateHealthDot();
         RefreshFromConfig();
         UpdateCharCount();
+        ApplyMarkdownMode();   // 恢复上次的 Markdown 预览开关（配置里 markdownPreview）
 
         // 开机自启：程序被挪过目录时把注册表里的旧路径改成新的，再把真实状态刷到胶囊上
         Autostart.EnsureUpToDate();
@@ -1069,6 +1086,8 @@ public sealed class MainWindow : Window
         _stopOutputButton = IconButton(IconKind.Stop, "停止生成", CancelRunning);
         _stopOutputButton.Margin = new Thickness(0, 0, 6, 0);
         _stopOutputButton.SetEnabled(false);
+        _markdownButton = IconButton(IconKind.Markdown, "Markdown 预览：把译文渲染成标题 / 列表 / 表格 / 代码块（再点一次看原文）", ToggleMarkdownPreview);
+        _markdownButton.Margin = new Thickness(0, 0, 6, 0);
         _copyButton = IconButton(IconKind.Copy, "复制译文 (Ctrl+Shift+C)", CopyOutput);
         _copyButton.Margin = new Thickness(0);
 
@@ -1079,6 +1098,7 @@ public sealed class MainWindow : Window
             Margin = new Thickness(0, 8, 14, 0),
         };
         bar.Children.Add(_stopOutputButton);
+        bar.Children.Add(_markdownButton);
         bar.Children.Add(_copyButton);
         Grid.SetRow(bar, 0);
         pane.Children.Add(bar);
@@ -1098,9 +1118,36 @@ public sealed class MainWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
         TextOptions.SetTextFormattingMode(_output, TextFormattingMode.Display);
-        _output.TextChanged += (_, _) => UpdatePlaceholders();
+        _output.TextChanged += (_, _) =>
+        {
+            UpdatePlaceholders();
+            if (Config.Options.MarkdownPreview) ScheduleMarkdownRefresh();
+        };
         Grid.SetRow(_output, 1);
         pane.Children.Add(_output);
+
+        // Markdown 预览层：和 TextBox 同一格，二选一显示
+        // （TextBox 一直保留着原始 Markdown 文本：流式写入、复制、历史都不受影响）
+        _markdownView = new FlowDocumentScrollViewer
+        {
+            IsToolBarVisible = false,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            Focusable = true,   // 可选文字、Ctrl+C 复制选中片段
+            Visibility = Visibility.Collapsed,
+        };
+        _markdownHost = new Border
+        {
+            Padding = new Thickness(18, 6, 18, 6),
+            Background = Brushes.Transparent,
+            Visibility = Visibility.Collapsed,
+            Child = _markdownView,
+        };
+        Grid.SetRow(_markdownHost, 1);
+        pane.Children.Add(_markdownHost);
 
         _outputHint = PaneHint("译文将显示在这里", _output);
         Grid.SetRow(_outputHint, 1);
@@ -1540,6 +1587,78 @@ public sealed class MainWindow : Window
         _outputHint.Visibility = string.IsNullOrEmpty(_output.Text) ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // ---------------------------------------------------------------- Markdown 预览（右栏）
+
+    /// <summary>右栏输出区的工具栏按钮：在「Markdown 原文」和「渲染后的富文本」之间切换，状态记在配置里。</summary>
+    private void ToggleMarkdownPreview()
+    {
+        Config.Options.MarkdownPreview = !Config.Options.MarkdownPreview;
+        SaveConfig();
+        ApplyMarkdownMode();
+        SetStatus(Config.Options.MarkdownPreview
+            ? "已开启 Markdown 预览 · 再点一次回到原文"
+            : "已回到 Markdown 原文", "ok");
+    }
+
+    /// <summary>刷新预览按钮的高亮状态，并按当前模式决定显示 TextBox 还是渲染视图。</summary>
+    private void ApplyMarkdownMode()
+    {
+        if (_markdownButton is null) return;
+
+        bool on = Config.Options.MarkdownPreview;
+        _markdownButton.Child = Icons.Create(IconKind.Markdown, 17, on ? Theme.Accent : Theme.TextSecondary, 1.7);
+        _markdownButton.SetColors(on ? Theme.AccentSoft : Theme.WindowBg, Theme.Hover, Theme.Pressed);
+        _markdownButton.ToolTip = on
+            ? "Markdown 预览已开启：当前显示的是渲染后的富文本。点一下回到原文。"
+            : "Markdown 预览：把译文渲染成标题 / 列表 / 表格 / 代码块（再点一次看原文）";
+
+        _markdownDirty = false;
+        _markdownTimer.Stop();
+        if (on) RenderMarkdownNow();
+        else ShowPlainOutput();
+    }
+
+    private void ShowPlainOutput()
+    {
+        _markdownHost.Visibility = Visibility.Collapsed;
+        _markdownView.Visibility = Visibility.Collapsed;
+        _output.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>输出文本变了：标脏并在节流定时器到点后重排（流式输出时最多约 3.5 次/秒）。</summary>
+    private void ScheduleMarkdownRefresh()
+    {
+        _markdownDirty = true;
+        if (!_markdownTimer.IsEnabled) _markdownTimer.Start();
+    }
+
+    /// <summary>把 <c>_output.Text</c> 重新渲染成 FlowDocument。任何异常都退回原文显示，不让预览把输出搞没。</summary>
+    private void RenderMarkdownNow()
+    {
+        _markdownTimer.Stop();
+        _markdownDirty = false;
+
+        string text = _output.Text;
+        bool show = Config.Options.MarkdownPreview && !string.IsNullOrEmpty(text);
+        if (!show)
+        {
+            ShowPlainOutput();
+            return;
+        }
+
+        try
+        {
+            _markdownView.Document = MarkdownView.Render(text, 15);
+            _markdownView.Visibility = Visibility.Visible;
+            _markdownHost.Visibility = Visibility.Visible;
+            _output.Visibility = Visibility.Collapsed;
+        }
+        catch
+        {
+            ShowPlainOutput();
+        }
+    }
+
     private void UpdateCharCount()
     {
         int n = _input.Text.Length;
@@ -1589,6 +1708,9 @@ public sealed class MainWindow : Window
         Config.ThemeAccent = Theme.Current.Id;
         InvalidateVisualTree(this);
         Segmented.RefreshTheme();
+
+        // 渲染出来的 Markdown 里链接/行内代码引用的是主题色，换主题后重排一次
+        if (Config.Options.MarkdownPreview) RenderMarkdownNow();
     }
 
     private static void InvalidateVisualTree(DependencyObject node)
@@ -2165,7 +2287,10 @@ public sealed class MainWindow : Window
             : usedOcr ? " · 系统 OCR + 文本翻译"
             : vision ? " · 图片已发送给模型"
             : "";
-        SetStatus($"完成 · {latency} ms{suffix}", "ok");
+        string markdownHint = !Config.Options.MarkdownPreview && MarkdownView.LooksLikeMarkdown(outputText)
+            ? " · 译文像 Markdown，点右上角 M↓ 可预览"
+            : "";
+        SetStatus($"完成 · {latency} ms{suffix}{markdownHint}", "ok");
 
         string inputSize = vision && string.IsNullOrWhiteSpace(typedText) ? "图片 1 张" : $"{historySource.Length} 字";
         SetMeta($"{Languages.DisplayName(sourceCode)} → {targetInfo.Name} · {inputSize} → {outputText.Length} 字 · {latency} ms");

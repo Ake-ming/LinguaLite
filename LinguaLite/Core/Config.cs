@@ -75,6 +75,11 @@ public sealed class TranslateOptions
     public bool AutoCopy { get; set; }
 
     /// <summary>
+    /// 「按原图排版」的图片翻译相关配置：图片翻译时是否把译文渲染成 Markdown 富文本（默认关闭，纯文本更稳）。
+    /// </summary>
+    public bool MarkdownPreview { get; set; }
+
+    /// <summary>
     /// 图片翻译时「按原图排版」：先用系统 OCR 取文字框，批量翻译后擦掉原文、把译文写回原来的位置。
     /// 默认关闭——开启后图片不再直接发给模型，改用「OCR + 文本翻译」的链路。
     /// </summary>

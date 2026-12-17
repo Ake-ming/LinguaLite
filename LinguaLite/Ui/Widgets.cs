@@ -11,7 +11,8 @@ namespace LinguaLite.Ui;
 public enum IconKind
 {
     Search, Gear, History, Copy, Paste, Trash, Star, StarFilled, ChevronDown, ChevronRight, ChevronLeft,
-    Close, Check, Plus, Stop, Translate, Refresh, Warning, ArrowRight, Model, Info, Clear, Minimize, Maximize, Power
+    Close, Check, Plus, Stop, Translate, Refresh, Warning, ArrowRight, Model, Info, Clear, Minimize, Maximize, Power,
+    Markdown
 }
 
 /// <summary>矢量图标（纯几何，不依赖图标字体）。</summary>
@@ -169,6 +170,24 @@ public static class Icons
                 // 电源符号：顶部留口的圆环 + 一根竖线
                 AddPath(canvas, pen, ArcGeometry(12, 12.8, 7.6, -Math.PI / 2 + 0.62, Math.PI * 2 - 1.24), null);
                 AddLine(canvas, pen, 12, 3.4, 12, 11.6);
+                break;
+
+            case IconKind.Markdown:
+                // 「M + 向下箭头」：Markdown 的通用标记
+                var mark = new TextBlock
+                {
+                    Text = "M",
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.Bold,
+                    FontFamily = Theme.UiFont,
+                    Foreground = brush,
+                };
+                Canvas.SetLeft(mark, 2.2);
+                Canvas.SetTop(mark, 1.5);
+                canvas.Children.Add(mark);
+
+                AddLine(canvas, pen, 13.2, 10.6, 13.2, 20.4);
+                AddPoly(canvas, pen, new[] { new Point(9.8, 17.4), new Point(13.2, 20.8), new Point(16.6, 17.4) });
                 break;
 
             case IconKind.Info:
