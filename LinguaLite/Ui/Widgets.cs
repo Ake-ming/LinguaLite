@@ -12,7 +12,7 @@ public enum IconKind
 {
     Search, Gear, History, Copy, Paste, Trash, Star, StarFilled, ChevronDown, ChevronRight, ChevronLeft,
     Close, Check, Plus, Stop, Translate, Refresh, Warning, ArrowRight, Model, Info, Clear, Minimize, Maximize, Power,
-    Markdown
+    Markdown, Camera
 }
 
 /// <summary>矢量图标（纯几何，不依赖图标字体）。</summary>
@@ -170,6 +170,13 @@ public static class Icons
                 // 电源符号：顶部留口的圆环 + 一根竖线
                 AddPath(canvas, pen, ArcGeometry(12, 12.8, 7.6, -Math.PI / 2 + 0.62, Math.PI * 2 - 1.24), null);
                 AddLine(canvas, pen, 12, 3.4, 12, 11.6);
+                break;
+
+            case IconKind.Camera:
+                // 相机：机身 + 顶部凸起 + 镜头
+                AddRoundRect(canvas, pen, null, 3.2, 7.4, 17.6, 12.4, 2.4);
+                AddPoly(canvas, pen, new[] { new Point(8.2, 7.4), new Point(9.6, 4.8), new Point(14.4, 4.8), new Point(15.8, 7.4) });
+                AddRing(canvas, pen, 12, 13.6, 3.4);
                 break;
 
             case IconKind.Markdown:

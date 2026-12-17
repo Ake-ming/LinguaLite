@@ -52,6 +52,7 @@ public sealed class MainWindow : Window
 
     private Pill _targetPill = null!;
     private Pill _translatePill = null!;
+    private Pill _screenshotPill = null!;
     private Pill _modelPill = null!;
     private Pill _reasoningPill = null!;
     private Border _targetFlagHost = null!;
@@ -396,6 +397,15 @@ public sealed class MainWindow : Window
         _translatePill.Button.Margin = new Thickness(12, 0, 0, 0);
         left.Children.Add(_translatePill.Button);
 
+        // 区域截图 → 自动翻译：拖一个框，截下来的内容直接进左栏当图片，然后走现有的图片翻译链路
+        _screenshotPill = MakePill("截图翻译", 12.5, FontWeights.Normal, Theme.WindowBg,
+            leading: Icons.Create(IconKind.Camera, 15, Theme.TextSecondary, 1.6), outline: Theme.Line, padding: new Thickness(11, 6, 12, 6));
+        _screenshotPill.Button.MinHeight = 34;
+        _screenshotPill.Button.Margin = new Thickness(8, 0, 0, 0);
+        _screenshotPill.Button.ToolTip = "区域截图并翻译 (Ctrl+Shift+S)\n在屏幕上拖一个矩形框，松开鼠标就自动翻译选中的内容";
+        _screenshotPill.Button.Clicked += (_, _) => _ = StartScreenshotTranslateAsync();
+        left.Children.Add(_screenshotPill.Button);
+
         Grid.SetColumn(left, 0);
         grid.Children.Add(left);
 
@@ -592,6 +602,8 @@ public sealed class MainWindow : Window
         var menu = new TrayMenu();
         menu.AddItem(IconKind.Model, visible ? "隐藏到托盘" : "打开 LinguaLite",
             () => { if (visible) HideToTray(); else RestoreFromTray(); });
+
+        menu.AddItem(IconKind.Camera, "截图翻译", () => _ = StartScreenshotTranslateAsync());
 
         bool autostartOn = Autostart.IsSupported && Autostart.IsEnabled;
         menu.AddItem(IconKind.Power, "开机自启", ToggleAutostart, checkedState: autostartOn);
@@ -1154,7 +1166,7 @@ public sealed class MainWindow : Window
         pane.Children.Add(_outputHint);
 
         var footer = new Grid { Margin = new Thickness(18, 0, 18, 8) };
-        var tip = Typo.Muted("Ctrl+Enter 翻译 · Ctrl+Shift+C 复制");
+        var tip = Typo.Muted("Ctrl+Enter 翻译 · Ctrl+Shift+S 截图 · Ctrl+Shift+C 复制");
         footer.Children.Add(tip);
         Grid.SetRow(footer, 2);
         pane.Children.Add(footer);
@@ -1865,6 +1877,7 @@ public sealed class MainWindow : Window
 
         if (ctrl && e.Key == Key.Enter) { TranslateNow(); e.Handled = true; return; }
         if (ctrl && shift && e.Key == Key.C) { CopyOutput(); e.Handled = true; return; }
+        if (ctrl && shift && e.Key == Key.S) { e.Handled = true; _ = StartScreenshotTranslateAsync(); return; }
         if (ctrl && shift && e.Key == Key.V) { PasteFromClipboard(); TranslateNow(); e.Handled = true; return; }
 
         // 普通 Ctrl+V：剪贴板里有图片就先贴图片（文本交给输入框自己处理）
@@ -1939,6 +1952,61 @@ public sealed class MainWindow : Window
             }
         }
         SetStatus("复制失败（剪贴板被占用）", "error");
+    }
+
+    // ---------------------------------------------------------------- 区域截图翻译
+
+    /// <summary>
+    /// 区域截图翻译：先把主窗口藏起来（免得挡住要截的内容）→ 全屏选区 → 把截到的区域当成普通图片放进左栏 →
+    /// 走现有的图片翻译链路自动翻译（多模态直接看图 / 纯文本模型走系统 OCR / 开着「按原图排版」就回填译文）。
+    /// 取消（Esc / 右键 / 拖得太小）时不改左栏内容，只把窗口恢复回来。
+    /// </summary>
+    private async Task StartScreenshotTranslateAsync()
+    {
+        if (_running || _ocrRunning)
+        {
+            SetStatus("正在翻译，等这次结束再截图", "warn");
+            return;
+        }
+
+        if (!Config.HasUsableModel())
+        {
+            SetStatus("还没有配置模型，先在设置里填好服务与模型再截图翻译", "warn");
+            Panels.ShowSettings(this, focus: "模型");
+            return;
+        }
+
+        CloseOverlay();
+        Hide();
+        await Task.Delay(160);      // 等窗口真的从屏幕上消失，别把自己截进去
+
+        BitmapSource? shot = null;
+        try
+        {
+            shot = await ScreenshotOverlay.CaptureAsync();
+        }
+        catch
+        {
+            shot = null;
+        }
+
+        RestoreFromTray();          // 截完（或取消）都把主窗口叫回来
+
+        if (shot is null)
+        {
+            SetStatus("已取消截图", "muted");
+            return;
+        }
+
+        var payload = ImagePayload.FromBitmapSource(shot, $"截图-{DateTime.Now:HHmmss}.png");
+        if (payload is null)
+        {
+            SetStatus("截图失败：图片编码出错", "error");
+            return;
+        }
+
+        ApplyImage(payload, $"已截取 {shot.PixelWidth}×{shot.PixelHeight} 的区域");
+        TranslateNow();
     }
 
     private void CancelRunning()
